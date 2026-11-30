@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Coordinates } from '@talkbikes/shared';
 
 type NominatimSearchResult = {
@@ -10,6 +10,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 @Injectable()
 export class GeocodingService {
+  private readonly logger = new Logger(GeocodingService.name);
   async findCoordinates(location: string): Promise<Coordinates | null> {
     if (!location.trim()) {
       return null;
@@ -44,7 +45,7 @@ export class GeocodingService {
 
       return { latitude, longitude };
     } catch (error: unknown) {
-      console.error(`Failed to geocode location "${location}":`, error);
+      this.logger.error(`Failed to geocode location "${location}":`, error);
       return null;
     }
   }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { ChatMessage, ModelToolCall } from '@talkbikes/shared';
 import { getCloudflareConfig } from '@talkbikes/shared/env';
 
@@ -19,6 +19,7 @@ type StreamChunk = {
 
 @Injectable()
 export class CloudflareAdapter implements LlmProvider {
+  private readonly logger = new Logger(CloudflareAdapter.name);
   constructor(private readonly toolsService: ToolsService) {}
 
   async *streamChat({ id, messages }: Input): AsyncIterable<ChatMessage> {
@@ -56,7 +57,7 @@ export class CloudflareAdapter implements LlmProvider {
       }
 
       for (const toolCall of toolCalls) {
-        console.debug('executing tool', toolCall.function.name);
+        this.logger.debug('executing tool', toolCall.function.name);
         const data = await this.toolsService.execute(toolCall.function.name, toolCall.function.arguments);
         messages.push({
           id,

@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { ChatMessage, SseEvent } from '@talkbikes/shared';
 import type { Response } from 'express';
 
 @Injectable()
 export class SseService {
+  private readonly logger = new Logger(SseService.name);
   /**
    * Streams the llm messages as server-sent events.
    *
@@ -35,7 +36,7 @@ export class SseService {
 
       this.writeEvent(response, { event: 'end', data: { id } });
     } catch (error: unknown) {
-      console.error('Error while generating a response:', error);
+      this.logger.error('Error while generating a response:', error);
       this.writeEvent(response, {
         event: 'error',
         data: { message: error instanceof Error ? error.message : 'Unknown error while generating a response' },
@@ -55,7 +56,7 @@ export class SseService {
 
     if (message.role === 'tool' && message.tool_data) {
       if (!message.tool_data.success) {
-        console.warn(`Tool ${message.tool_name ?? 'unknown'} failed:`, message.tool_data.error);
+        this.logger.warn(`Tool ${message.tool_name ?? 'unknown'} failed:`, message.tool_data.error);
         return [];
       }
       return [{ event: 'tool', data: message.tool_data.locations }];

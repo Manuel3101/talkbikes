@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { ChatMessage, ModelToolCall } from '@talkbikes/shared';
 import ollama from 'ollama';
 import { ToolsService } from '../../tools/tools.service.ts';
@@ -7,6 +7,7 @@ import type { Input, LlmProvider } from '../../types/llmProvider.ts';
 
 @Injectable()
 export class OllamaAdapter implements LlmProvider {
+  private readonly logger = new Logger(OllamaAdapter.name);
   constructor(private readonly toolsService: ToolsService) {}
 
   async *streamChat({ id, messages }: Input): AsyncIterable<ChatMessage> {
@@ -32,7 +33,7 @@ export class OllamaAdapter implements LlmProvider {
         }
 
         if (chunk.message.tool_calls?.length) {
-          console.debug('pushing toolcalls: ', ...chunk.message.tool_calls);
+          this.logger.debug('pushing toolcalls: ', ...chunk.message.tool_calls);
           toolCalls.push(...chunk.message.tool_calls);
         }
       }
@@ -46,7 +47,7 @@ export class OllamaAdapter implements LlmProvider {
       }
 
       for (const toolCall of toolCalls) {
-        console.debug('executing tool', toolCall.function.name);
+        this.logger.debug('executing tool', toolCall.function.name);
         const data = await this.toolsService.execute(toolCall.function.name, toolCall.function.arguments);
         messages.push({
           id,
