@@ -18,3 +18,9 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
   nx: true
+permissions:
+  tsdown:
+    skills: true
+skills:
+  dirs:
+    - .claude/skills
