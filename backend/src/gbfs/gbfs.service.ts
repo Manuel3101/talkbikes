@@ -5,17 +5,43 @@ import {
   BIKE_AVAILABILITY_CACHE_KEY,
   DEFAULT_SYSTEM_ID,
   GBFS_SYSTEMS_CSV_URL,
+  GBFS_VERSIONS_CACHE_KEY,
+  GEOFENCING_ZONES_CACHE_KEY,
   STATION_INFORMATION_CACHE_KEY,
   STATION_STATUS_CACHE_KEY,
+  SYSTEM_ALERTS_CACHE_KEY,
+  SYSTEM_CALENDAR_CACHE_KEY,
+  SYSTEM_HOURS_CACHE_KEY,
+  SYSTEM_INFORMATION_CACHE_KEY,
+  SYSTEM_PRICING_PLANS_CACHE_KEY,
+  SYSTEM_REGIONS_CACHE_KEY,
   SYSTEMS_CACHE_KEY,
   SYSTEMS_LIST_CACHE_KEY,
   SYSTEMS_LIST_TTL_SECONDS,
+  VEHICLE_TYPES_CACHE_KEY,
 } from '../constants.ts';
 import { RedisService } from '../redis/redis.service.ts';
 import { parseSystemsCsv } from '../utils/csv.ts';
 
 /** Known GBFS systems keyed by their `systemId` for direct lookup. */
 export type GbfsSystemsById = Record<string, GbfsSystem>;
+
+/** GBFS v2.3 feeds a system can list in its discovery file, keyed by feed name. */
+type GbfsFeeds = {
+  gbfs_versions: v23.GbfsVersions;
+  system_information: v23.SystemInformation;
+  vehicle_types: v23.VehicleTypes;
+  station_information: v23.StationInformation;
+  station_status: v23.StationStatus;
+  free_bike_status: v23.FreeBikeStatus;
+  system_hours: v23.SystemHours;
+  system_calendar: v23.SystemCalendar;
+  system_regions: v23.SystemRegions;
+  system_pricing_plans: v23.SystemPricingPlans;
+  system_alerts: v23.SystemAlerts;
+  geofencing_zones: v23.GeofencingZones;
+};
+type GbfsFeedName = keyof GbfsFeeds;
 
 @Injectable()
 export class GbfsService {
@@ -25,61 +51,80 @@ export class GbfsService {
   constructor(private readonly redis: RedisService) {}
 
   async getBikeAvailability(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.FreeBikeStatus | null> {
-    const cacheKey = `${BIKE_AVAILABILITY_CACHE_KEY}:${systemId}`;
-    const cached = await this.redis.get<v23.FreeBikeStatus>(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    try {
-      const url = await this.getGbfsFileUrl('free_bike_status', systemId);
-      const response = await fetch(url);
-      const data = (await response.json()) as v23.FreeBikeStatus;
-
-      await this.redis.set(cacheKey, data, 60);
-      return data;
-    } catch (error: unknown) {
-      this.logger.error('Error fetching bike availability:', error);
-      return null;
-    }
+    return this.getFeed('free_bike_status', BIKE_AVAILABILITY_CACHE_KEY, systemId);
   }
 
   async getStationInformation(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.StationInformation | null> {
-    const cacheKey = `${STATION_INFORMATION_CACHE_KEY}:${systemId}`;
-    const cached = await this.redis.get<v23.StationInformation>(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    try {
-      const url = await this.getGbfsFileUrl('station_information', systemId);
-      const response = await fetch(url);
-      const data = (await response.json()) as v23.StationInformation;
-
-      await this.redis.set(cacheKey, data, 60);
-      return data;
-    } catch (error: unknown) {
-      this.logger.error('Error fetching station information:', error);
-      return null;
-    }
+    return this.getFeed('station_information', STATION_INFORMATION_CACHE_KEY, systemId);
   }
 
   async getStationStatus(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.StationStatus | null> {
-    const cacheKey = `${STATION_STATUS_CACHE_KEY}:${systemId}`;
-    const cached = await this.redis.get<v23.StationStatus>(cacheKey);
+    return this.getFeed('station_status', STATION_STATUS_CACHE_KEY, systemId);
+  }
+
+  async getGbfsVersions(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.GbfsVersions | null> {
+    return this.getFeed('gbfs_versions', GBFS_VERSIONS_CACHE_KEY, systemId);
+  }
+
+  async getSystemInformation(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemInformation | null> {
+    return this.getFeed('system_information', SYSTEM_INFORMATION_CACHE_KEY, systemId);
+  }
+
+  async getVehicleTypes(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.VehicleTypes | null> {
+    return this.getFeed('vehicle_types', VEHICLE_TYPES_CACHE_KEY, systemId);
+  }
+
+  async getSystemHours(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemHours | null> {
+    return this.getFeed('system_hours', SYSTEM_HOURS_CACHE_KEY, systemId);
+  }
+
+  async getSystemCalendar(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemCalendar | null> {
+    return this.getFeed('system_calendar', SYSTEM_CALENDAR_CACHE_KEY, systemId);
+  }
+
+  async getSystemRegions(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemRegions | null> {
+    return this.getFeed('system_regions', SYSTEM_REGIONS_CACHE_KEY, systemId);
+  }
+
+  async getSystemPricingPlans(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemPricingPlans | null> {
+    return this.getFeed('system_pricing_plans', SYSTEM_PRICING_PLANS_CACHE_KEY, systemId);
+  }
+
+  async getSystemAlerts(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.SystemAlerts | null> {
+    return this.getFeed('system_alerts', SYSTEM_ALERTS_CACHE_KEY, systemId);
+  }
+
+  async getGeofencingZones(systemId: string = DEFAULT_SYSTEM_ID): Promise<v23.GeofencingZones | null> {
+    return this.getFeed('geofencing_zones', GEOFENCING_ZONES_CACHE_KEY, systemId);
+  }
+
+  /**
+   * Fetches a feed listed in the system's discovery file and caches it per system.
+   * @returns the feed, or `null` when the system doesn't publish it or it cannot be fetched
+   */
+  private async getFeed<Name extends GbfsFeedName>(
+    feed: Name,
+    cacheKeyPrefix: string,
+    systemId: string,
+  ): Promise<GbfsFeeds[Name] | null> {
+    const cacheKey = `${cacheKeyPrefix}:${systemId}`;
+    const cached = await this.redis.get<GbfsFeeds[Name]>(cacheKey);
     if (cached) {
       return cached;
     }
 
     try {
-      const url = await this.getGbfsFileUrl('station_status', systemId);
+      const url = await this.getGbfsFileUrl(feed, systemId);
       const response = await fetch(url);
-      const data = (await response.json()) as v23.StationStatus;
+      if (!response.ok) {
+        throw new Error(`Unexpected status ${response.status}`);
+      }
+      const data = (await response.json()) as GbfsFeeds[Name];
 
       await this.redis.set(cacheKey, data, 60);
       return data;
     } catch (error: unknown) {
-      this.logger.error('Error fetching station status:', error);
+      this.logger.error(`Error fetching ${feed} for system ${systemId}:`, error);
       return null;
     }
   }
@@ -153,11 +198,17 @@ export class GbfsService {
     }
   }
 
-  private async getGbfsFileUrl(dataType: string, systemId: string): Promise<string> {
+  /**
+   * @throws error if the discovery file cannot be fetched or the system doesn't publish the feed
+   */
+  private async getGbfsFileUrl(dataType: GbfsFeedName, systemId: string): Promise<string> {
     try {
       const gbfs = await this.getDiscoveryFile(systemId);
       //@ts-expect-error library is badly typed
-      const url = gbfs?.data.de.feeds.find(item => item.name === dataType)?.url;
+      const url: string | undefined = gbfs?.data.de.feeds.find(item => item.name === dataType)?.url;
+      if (!url) {
+        throw new Error(`System ${systemId} does not publish the ${dataType} feed`);
+      }
       return url;
     } catch (error: unknown) {
       this.logger.error(`Error fetching GBFS file URL for system ${systemId}:`, error);

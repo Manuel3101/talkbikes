@@ -28,14 +28,29 @@ const nextbikeKg = {
   autoDiscoveryUrl: DISCOVERY_URL,
 };
 
+/**
+ * Discovery file listing every v2.3 feed. Each feed also carries the service method that reads it
+ * and its cache key prefix; the service only looks at `name` and `url`.
+ */
 const discoveryFile = {
   data: {
     de: {
-      feeds: [
-        { name: 'station_status', url: 'https://example.test/station_status' },
-        { name: 'station_information', url: 'https://example.test/station_information' },
-        { name: 'free_bike_status', url: 'https://example.test/free_bike_status' },
-      ],
+      feeds: (
+        [
+          { name: 'gbfs_versions', method: 'getGbfsVersions', cacheKey: 'gbfs:gbfs_versions' },
+          { name: 'system_information', method: 'getSystemInformation', cacheKey: 'gbfs:system_information' },
+          { name: 'vehicle_types', method: 'getVehicleTypes', cacheKey: 'gbfs:vehicle_types' },
+          { name: 'station_information', method: 'getStationInformation', cacheKey: 'gbfs:station_information' },
+          { name: 'station_status', method: 'getStationStatus', cacheKey: 'gbfs:station_status' },
+          { name: 'free_bike_status', method: 'getBikeAvailability', cacheKey: 'gbfs:bike_availability' },
+          { name: 'system_hours', method: 'getSystemHours', cacheKey: 'gbfs:system_hours' },
+          { name: 'system_calendar', method: 'getSystemCalendar', cacheKey: 'gbfs:system_calendar' },
+          { name: 'system_regions', method: 'getSystemRegions', cacheKey: 'gbfs:system_regions' },
+          { name: 'system_pricing_plans', method: 'getSystemPricingPlans', cacheKey: 'gbfs:system_pricing_plans' },
+          { name: 'system_alerts', method: 'getSystemAlerts', cacheKey: 'gbfs:system_alerts' },
+          { name: 'geofencing_zones', method: 'getGeofencingZones', cacheKey: 'gbfs:geofencing_zones' },
+        ] as const
+      ).map(feed => ({ ...feed, url: `https://example.test/${feed.name}` })),
     },
   },
 };
@@ -175,68 +190,57 @@ describe('GbfsService', () => {
     });
   });
 
-  describe('getStationStatus', () => {
-    const cacheKey = 'gbfs:station_status:nextbike_kg';
-    const status = { data: { stations: [{ station_id: '1' }] } };
+  describe.each(discoveryFile.data.de.feeds)('$method', ({ name, method, cacheKey: cacheKeyPrefix, url }) => {
+    const cacheKey = `${cacheKeyPrefix}:nextbike_kg`;
+    const payload = { last_updated: 1, ttl: 60, version: '2.3', data: { name } };
 
-    it('returns the cached station status without fetching', async () => {
-      redis.get.mockImplementation(async (key: string) => (key === cacheKey ? status : null));
+    it(`returns the cached ${name} without fetching`, async () => {
+      redis.get.mockImplementation(async (key: string) => (key === cacheKey ? payload : null));
 
-      await expect(service.getStationStatus()).resolves.toEqual(status);
+      await expect(service[method]()).resolves.toEqual(payload);
       expect(fetchSpy).not.toHaveBeenCalled();
       expect(redis.set).not.toHaveBeenCalled();
     });
 
-    it('fetches and caches the station status on a cache miss', async () => {
-      mockFetch({ [DISCOVERY_URL]: discoveryFile, 'https://example.test/station_status': status });
+    it(`fetches and caches the ${name} feed on a cache miss`, async () => {
+      mockFetch({ [DISCOVERY_URL]: discoveryFile, [url]: payload });
 
-      await expect(service.getStationStatus()).resolves.toEqual(status);
-      expect(redis.set).toHaveBeenCalledWith(cacheKey, status, 60);
+      await expect(service[method]()).resolves.toEqual(payload);
+      expect(fetchSpy).toHaveBeenCalledWith(url);
+      expect(redis.set).toHaveBeenCalledWith(cacheKey, payload, 60);
     });
 
-    it('returns null when fetching the station status fails', async () => {
+    it(`returns null when fetching the ${name} feed fails`, async () => {
       mockFetch({ [DISCOVERY_URL]: discoveryFile });
 
-      await expect(service.getStationStatus()).resolves.toBeNull();
+      await expect(service[method]()).resolves.toBeNull();
       expect(redis.set).not.toHaveBeenCalledWith(cacheKey, expect.anything(), expect.anything());
     });
   });
 
-  describe('getStationInformation', () => {
-    const cacheKey = 'gbfs:station_information:nextbike_kg';
-    const information = { data: { stations: [{ station_id: '1', name: 'Main St' }] } };
+  describe('optional feeds', () => {
+    it('returns null without fetching when the system does not publish the feed', async () => {
+      const withoutAlerts = {
+        data: { de: { feeds: discoveryFile.data.de.feeds.filter(({ name }) => name !== 'system_alerts') } },
+      };
+      mockFetch({ [DISCOVERY_URL]: withoutAlerts });
 
-    it('fetches and caches the station information', async () => {
-      mockFetch({ [DISCOVERY_URL]: discoveryFile, 'https://example.test/station_information': information });
-
-      await expect(service.getStationInformation()).resolves.toEqual(information);
-      expect(redis.set).toHaveBeenCalledWith(cacheKey, information, 60);
+      await expect(service.getSystemAlerts()).resolves.toBeNull();
+      expect(fetchSpy.mock.calls.map(([url]) => String(url))).not.toContain('https://example.test/system_alerts');
     });
 
-    it('returns null when fetching the station information fails', async () => {
-      mockFetch({ [DISCOVERY_URL]: discoveryFile });
+    it('does not cache an error response', async () => {
+      fetchSpy.mockImplementation(async input =>
+        String(input) === DISCOVERY_URL ? Response.json(discoveryFile) : new Response('{}', { status: 503 }),
+      );
+      redis.getJson.mockResolvedValue([nextbikeKg]);
 
-      await expect(service.getStationInformation()).resolves.toBeNull();
-      expect(redis.set).not.toHaveBeenCalledWith(cacheKey, expect.anything(), expect.anything());
-    });
-  });
-
-  describe('getBikeAvailability', () => {
-    const cacheKey = 'gbfs:bike_availability:nextbike_kg';
-    const bikes = { data: { bikes: [{ bike_id: 'b1' }] } };
-
-    it('fetches and caches the bike availability', async () => {
-      mockFetch({ [DISCOVERY_URL]: discoveryFile, 'https://example.test/free_bike_status': bikes });
-
-      await expect(service.getBikeAvailability()).resolves.toEqual(bikes);
-      expect(redis.set).toHaveBeenCalledWith(cacheKey, bikes, 60);
-    });
-
-    it('returns null when fetching the bike availability fails', async () => {
-      mockFetch({ [DISCOVERY_URL]: discoveryFile });
-
-      await expect(service.getBikeAvailability()).resolves.toBeNull();
-      expect(redis.set).not.toHaveBeenCalledWith(cacheKey, expect.anything(), expect.anything());
+      await expect(service.getSystemInformation()).resolves.toBeNull();
+      expect(redis.set).not.toHaveBeenCalledWith(
+        'gbfs:system_information:nextbike_kg',
+        expect.anything(),
+        expect.anything(),
+      );
     });
   });
 });
