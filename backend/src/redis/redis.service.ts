@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { getRedisConfig } from '@talkbikes/shared/env';
 import { createClient, type RedisClientType, type RedisJSON } from 'redis';
 
 @Injectable()
@@ -7,7 +8,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly client: RedisClientType;
 
   constructor() {
-    this.client = createClient();
+    this.client = createClient({ url: getRedisConfig().REDIS });
     this.client.on('error', (error: unknown) => {
       console.error('Redis error:', error);
     });
