@@ -314,7 +314,7 @@ importers:
         version: 22.3.2(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@angular/platform-browser@22.2.2(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@ng-icons/core':
         specifier: '>=32.0.0 <37.0.0'
-        version: 33.4.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2)
+        version: 36.2.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2)
       '@ng-icons/lucide':
         specifier: '>=32.0.0 <34.0.0'
         version: 33.4.0
@@ -2070,13 +2070,13 @@ packages:
       '@nestjs/platform-express':
         optional: true
 
-  '@ng-icons/core@33.4.0':
-    resolution: {integrity: sha512-UGAs6q67mdS87qJE3u3iXVjnaKxxB8ALxCWvxQz+vDaE/3o9OpgCPrL4ZZIwPOYjBER0YUPctJNy6ng1C24FEA==}
+  '@ng-icons/core@36.2.0':
+    resolution: {integrity: sha512-FGz1HUvcS3/t5snOvjN8bLjsCw3i+BuqJn/FoeM608PXgh/rCWc2kFGMf5JL1BhbP74A8pC5we9S6tU3Y77rag==}
     peerDependencies:
-      '@angular-devkit/schematics': '>=21.0.0'
-      '@angular/common': '>=21.0.0'
-      '@angular/core': '>=21.0.0'
-      '@schematics/angular': '>=21.0.0'
+      '@angular-devkit/schematics': '>=22.0.0'
+      '@angular/common': '>=22.0.0'
+      '@angular/core': '>=22.0.0'
+      '@schematics/angular': '>=22.0.0'
       rxjs: ^6.5.3 || ^7.4.0
 
   '@ng-icons/lucide@33.4.0':
@@ -7952,7 +7952,7 @@ snapshots:
     optionalDependencies:
       '@nestjs/platform-express': 12.3.2(@nestjs/common@12.5.1(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.6.3)(supports-color@10.2.2)
 
-  '@ng-icons/core@33.4.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2)':
+  '@ng-icons/core@36.2.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2)':
     dependencies:
       '@angular-devkit/schematics': 22.3.0(chokidar@6.0.0)
       '@angular/common': 22.2.2(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
