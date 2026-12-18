@@ -340,8 +340,8 @@ importers:
         specifier: ~7.8.0
         version: 7.8.2
       tailwind-merge:
-        specifier: ^3.5.0
-        version: 3.7.0
+        specifier: ^3.7.3
+        version: 3.7.3
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
@@ -5575,8 +5575,8 @@ packages:
     resolution: {integrity: sha512-gAQ9qrUN/UCypHtGFbbe7Rc/f9bzO88IwrG8TDo/aMKAApKyD6E3W4Cm0EfhfBb6Z6SKt59tTCTfD+n1xmAvMg==}
     engines: {node: '>=16.0.0'}
 
-  tailwind-merge@3.7.0:
-    resolution: {integrity: sha512-XPPUyAc+cvspz3lHTcR/QgPfW2A0lv/xQNIjX3HGhLR+Nq2lHaLq5MtTesHn8GUr3W3DguT2KT5x3NVgRtYwmA==}
+  tailwind-merge@3.7.3:
+    resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -8579,7 +8579,7 @@ snapshots:
       postcss: 8.5.34
       postcss-selector-parser: 7.1.6
       semver: 7.5.4
-      tailwind-merge: 3.7.0
+      tailwind-merge: 3.7.3
       ts-morph: 25.0.1
       tslib: 2.9.1
       typescript: 6.0.3
@@ -11263,7 +11263,7 @@ snapshots:
 
   sync-message-port@1.2.0: {}
 
-  tailwind-merge@3.7.0: {}
+  tailwind-merge@3.7.3: {}
 
   tailwindcss@4.3.5: {}
 
